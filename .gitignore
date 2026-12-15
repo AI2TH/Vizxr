@@ -15,9 +15,13 @@ build/
 .packages
 pubspec.lock
 
-# Android local
+# Android local & signing secrets
 android/local.properties
 android/.gradle
+android/key.properties
+*.jks
+*.keystore
+*.p12
 **/android/app/build/
 
 # Local testing and debug screenshots

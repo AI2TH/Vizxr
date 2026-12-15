@@ -66,8 +66,11 @@ class _ResourceInspectorSheetState extends State<ResourceInspectorSheet> with Si
     if (!clusterState.isDemo && _res.type == K8sResourceType.pod) {
       // One immediate sample so the tab is not empty until the next poll.
       final sampler = clusterState.metrics;
-      clusterState.client.fetchPodMetrics(_res.namespace, _res.name).then((usage) {
-        if (usage != null) sampler.recordPod(_res.namespace, _res.name, usage);
+      final client = clusterState.client;
+      client.fetchPodMetrics(_res.namespace, _res.name).then((usage) {
+        if (mounted && identical(clusterState.client, client) && usage != null) {
+          sampler.recordPod(_res.namespace, _res.name, usage);
+        }
       });
     }
   }

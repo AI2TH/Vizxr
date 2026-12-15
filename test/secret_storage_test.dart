@@ -78,4 +78,39 @@ void main() {
     await KubeConfig.deleteConfig(config.id);
     expect(store.values[KubeConfig.secretsStorageKey], isNull);
   });
+
+  test('saveConfig aborts instead of wiping secrets when Keystore read fails', () async {
+    store.values[KubeConfig.secretsStorageKey] = 'not-valid-json';
+    await expectLater(
+      KubeConfig.saveConfig(KubeConfig(name: 'new', server: 'https://y', token: 't2')),
+      throwsStateError,
+    );
+    expect(store.values[KubeConfig.secretsStorageKey], 'not-valid-json');
+  });
+
+  test('parseKubeconfig explains missing external credential files cleanly', () {
+    const yaml = '''
+apiVersion: v1
+kind: Config
+clusters:
+- name: c
+  cluster:
+    server: https://k8s.example.com:6443
+    certificate-authority: /nonexistent/ca.crt
+contexts:
+- name: ctx
+  context:
+    cluster: c
+    user: u
+users:
+- name: u
+  user:
+    token: tok
+current-context: ctx
+''';
+    expect(
+      () => KubeConfig.parseKubeconfig(yaml),
+      throwsA(isA<FormatException>().having((e) => e.message, 'message', contains('certificate-authority-data'))),
+    );
+  });
 }

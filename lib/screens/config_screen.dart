@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../services/cluster_state.dart';
 import '../services/k8s_client.dart';
+import '../services/yaml_writer.dart';
 import '../theme/lens_theme.dart';
 import '../widgets/cluster_data_loader.dart';
 import '../widgets/resource_inspector_sheet.dart';
@@ -225,7 +226,7 @@ class _StorageTabListState extends State<_StorageTabList> with ClusterDataLoader
                               MaterialPageRoute(
                                 builder: (context) => YamlEditorScreen(
                                   resourceName: pvc.name,
-                                  initialYaml: pvc.rawYaml.entries.map((e) => '${e.key}: ${e.value}').join('\n'),
+                                  initialYaml: manifestToYaml(pvc.rawYaml),
                                 ),
                               ),
                             );
@@ -488,7 +489,7 @@ class _ConfigResourceListState extends State<_ConfigResourceList> with ClusterDa
                     MaterialPageRoute(
                       builder: (context) => YamlEditorScreen(
                         resourceName: res.name,
-                        initialYaml: res.rawYaml.entries.map((e) => '${e.key}: ${e.value}').join('\n'),
+                        initialYaml: manifestToYaml(res.rawYaml),
                       ),
                     ),
                   );

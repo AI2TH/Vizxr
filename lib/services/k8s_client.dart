@@ -241,23 +241,17 @@ class K8sClientService {
   }
 
   void _initHttpClient() {
-    SecurityContext? context;
-    try {
-      context = SecurityContext(withTrustedRoots: !insecureSkipTlsVerify);
-      if (caCertData != null && caCertData!.isNotEmpty) {
-        final caBytes = _decodeCertOrKey(caCertData!);
-        context.setTrustedCertificatesBytes(caBytes);
-      }
-      if (clientCertData != null && clientKeyData != null) {
-        final certBytes = _decodeCertOrKey(clientCertData!);
-        final keyBytes = _decodeCertOrKey(clientKeyData!);
-        context.useCertificateChainBytes(certBytes);
-        context.usePrivateKeyBytes(keyBytes);
-      }
-    } catch (_) {
-      // In case SecurityContext configuration throws on platform variants,
-      // fallback to default context and rely on badCertificateCallback.
-      context = null;
+    final hasCustomCa = caCertData != null && caCertData!.isNotEmpty;
+    final context = SecurityContext(withTrustedRoots: !insecureSkipTlsVerify && !hasCustomCa);
+    if (hasCustomCa) {
+      final caBytes = _decodeCertOrKey(caCertData!);
+      context.setTrustedCertificatesBytes(caBytes);
+    }
+    if (clientCertData != null && clientKeyData != null) {
+      final certBytes = _decodeCertOrKey(clientCertData!);
+      final keyBytes = _decodeCertOrKey(clientKeyData!);
+      context.useCertificateChainBytes(certBytes);
+      context.usePrivateKeyBytes(keyBytes);
     }
 
     _httpClient = HttpClient(context: context);

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:convert';
 import 'dart:math';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yaml/yaml.dart';
 import 'secret_store.dart';
@@ -189,7 +190,10 @@ class KubeConfig {
   static Future<void> saveConfig(KubeConfig config) async {
     // Credentials go to the Keystore first, so a crash between the two writes
     // never leaves a config without its token.
-    final secrets = await _readSecrets() ?? {};
+    final secrets = await _readSecrets();
+    if (secrets == null) {
+      throw StateError('Unable to read existing cluster credentials from secure storage');
+    }
     final configSecrets = config.secretsJson();
     if (configSecrets.isEmpty) {
       secrets.remove(config.id);
@@ -232,6 +236,14 @@ class KubeConfig {
     }
   }
 
+  static const MethodChannel _filePickerChannel = MethodChannel('com.ai2th.vizxr/file_picker');
+
+  /// Opens the system document picker (SAF) and returns the selected file's text,
+  /// or null if the user cancelled. Requires no storage permissions on Android.
+  static Future<String?> pickFileContent() async {
+    return _filePickerChannel.invokeMethod<String>('pickFile');
+  }
+
   /// Reads and parses a kubeconfig file. Does not save it.
   static Future<KubeConfig> parseFile(String filePath) async {
     final file = File(filePath);
@@ -249,7 +261,6 @@ class KubeConfig {
       '/storage/emulated/0/Linxr/k3s.yaml',
       '/sdcard/kubeconfig',
       '/storage/emulated/0/kubeconfig',
-      '/data/data/com.ai2th.linxr/files/k3s.yaml',
     ];
 
     for (final path in candidatePaths) {
@@ -354,8 +365,18 @@ class KubeConfig {
                   final caFile = File(caPath);
                   if (caFile.existsSync()) {
                     caCert = caFile.readAsStringSync();
+                  } else {
+                    throw FormatException(
+                      'Referenced certificate-authority file "$caPath" is not accessible. Embed inline certificate-authority-data or configure via Manual mTLS.',
+                    );
                   }
-                } catch (_) {}
+                } on FormatException {
+                  rethrow;
+                } catch (_) {
+                  throw FormatException(
+                    'Cannot read certificate-authority file "$caPath". Embed inline certificate-authority-data or configure via Manual mTLS.',
+                  );
+                }
               }
               skipTls = cMap['insecure-skip-tls-verify'] == true ||
                   cMap['insecure-skip-tls-verify']?.toString() == 'true';
@@ -376,10 +397,23 @@ class KubeConfig {
             if (uMap != null) {
               token = uMap['token']?.toString();
               if ((token == null || token.isEmpty) && uMap['tokenFile'] != null) {
+                final tokenPath = uMap['tokenFile'].toString();
                 try {
-                  final tokenFile = File(uMap['tokenFile'].toString());
-                  if (tokenFile.existsSync()) token = tokenFile.readAsStringSync().trim();
-                } catch (_) {}
+                  final tokenFile = File(tokenPath);
+                  if (tokenFile.existsSync()) {
+                    token = tokenFile.readAsStringSync().trim();
+                  } else {
+                    throw FormatException(
+                      'Referenced tokenFile "$tokenPath" is not accessible. Embed an inline token or configure manually.',
+                    );
+                  }
+                } on FormatException {
+                  rethrow;
+                } catch (_) {
+                  throw FormatException(
+                    'Cannot read tokenFile "$tokenPath". Embed an inline token or configure manually.',
+                  );
+                }
               }
               clientCert = uMap['client-certificate-data']?.toString();
               clientKey = uMap['client-key-data']?.toString();
@@ -388,16 +422,40 @@ class KubeConfig {
                 final certPath = uMap['client-certificate'].toString();
                 try {
                   final certFile = File(certPath);
-                  if (certFile.existsSync()) clientCert = certFile.readAsStringSync();
-                } catch (_) {}
+                  if (certFile.existsSync()) {
+                    clientCert = certFile.readAsStringSync();
+                  } else {
+                    throw FormatException(
+                      'Referenced client-certificate file "$certPath" is not accessible. Embed inline client-certificate-data or configure via Manual mTLS.',
+                    );
+                  }
+                } on FormatException {
+                  rethrow;
+                } catch (_) {
+                  throw FormatException(
+                    'Cannot read client-certificate file "$certPath". Embed inline client-certificate-data or configure via Manual mTLS.',
+                  );
+                }
               }
 
               if (clientKey == null && uMap['client-key'] != null) {
                 final keyPath = uMap['client-key'].toString();
                 try {
                   final keyFile = File(keyPath);
-                  if (keyFile.existsSync()) clientKey = keyFile.readAsStringSync();
-                } catch (_) {}
+                  if (keyFile.existsSync()) {
+                    clientKey = keyFile.readAsStringSync();
+                  } else {
+                    throw FormatException(
+                      'Referenced client-key file "$keyPath" is not accessible. Embed inline client-key-data or configure via Manual mTLS.',
+                    );
+                  }
+                } on FormatException {
+                  rethrow;
+                } catch (_) {
+                  throw FormatException(
+                    'Cannot read client-key file "$keyPath". Embed inline client-key-data or configure via Manual mTLS.',
+                  );
+                }
               }
 
               final hasStaticCreds = (token != null && token.isNotEmpty) ||

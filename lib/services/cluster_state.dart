@@ -154,4 +154,12 @@ class ClusterState extends ChangeNotifier {
   void triggerReload() {
     notifyListeners();
   }
+
+  @override
+  void dispose() {
+    PortForwardService.stopAll();
+    _activeClient.close();
+    metrics.dispose();
+    super.dispose();
+  }
 }

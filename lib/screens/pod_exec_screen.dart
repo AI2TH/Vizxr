@@ -88,6 +88,7 @@ class _PodExecScreenState extends State<PodExecScreen> {
   // ---------------------------------------------------------------------------
 
   Future<void> _connect(List<String> command) async {
+    if (!mounted) return;
     _closeSocket();
     if (_state != _ExecState.connecting) {
       setState(() => _state = _ExecState.connecting);
@@ -122,6 +123,9 @@ class _PodExecScreenState extends State<PodExecScreen> {
         onDone: _onDone,
         onError: (Object e) {
           terminal.write('\r\n\x1b[31mConnection error: $e\x1b[0m\r\n');
+          if (mounted) {
+            setState(() => _state = _ExecState.closed);
+          }
         },
         cancelOnError: true,
       );
@@ -239,6 +243,8 @@ class _PodExecScreenState extends State<PodExecScreen> {
   }
 
   void _demoInput(String data) {
+    // Ignore ANSI CSI/arrow escape sequences in the simple demo shell.
+    if (data.startsWith('\x1b')) return;
     for (final ch in data.split('')) {
       if (ch == '\r' || ch == '\n') {
         terminal.write('\r\n');

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../services/cluster_state.dart';
 import '../services/k8s_client.dart';
 import '../services/kubeconfig.dart';
@@ -360,27 +361,95 @@ class ClusterDrawer extends StatelessWidget {
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
                     icon: const Icon(Icons.folder_open_rounded, size: 16, color: LensTheme.textSecondary),
-                    label: const Text('Scan Device for K3s YAML'),
+                    label: const Text('Import Kubeconfig File'),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size.fromHeight(40),
                       side: const BorderSide(color: LensTheme.borderSubtle),
                     ),
                     onPressed: () async {
+                      final messenger = ScaffoldMessenger.of(context);
                       Navigator.pop(context);
-                      final detected = await KubeConfig.autoDetectLinxrKubeconfig();
-                      if (detected != null) {
+                      try {
+                        var detected = await KubeConfig.autoDetectLinxrKubeconfig();
+                        if (detected == null) {
+                          final picked = await KubeConfig.pickFileContent();
+                          if (picked == null || picked.trim().isEmpty) return;
+                          detected = KubeConfig.parseKubeconfig(picked);
+                        }
                         await clusterState.addConfig(detected);
-                        ScaffoldMessenger.of(context).showSnackBar(
+                        messenger.showSnackBar(
                           SnackBar(content: Text('Imported cluster: ${detected.name}')),
                         );
-                      } else {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('No kubeconfig detected in /sdcard/Linxr/k3s.yaml or Downloads.')),
+                      } catch (e) {
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text('Import failed: ${e is FormatException ? e.message : e}'),
+                            backgroundColor: LensTheme.statusRed,
+                          ),
                         );
                       }
                     },
                   ),
+                  const SizedBox(height: 6),
+                  TextButton.icon(
+                    icon: const Icon(Icons.info_outline_rounded, size: 15, color: LensTheme.textMuted),
+                    label: const Text('About & Support (v1.1.0)', style: TextStyle(fontSize: 11, color: LensTheme.textMuted)),
+                    onPressed: () => _showAboutDialog(context),
+                  ),
                 ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showAboutDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: LensTheme.bgCard,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        title: const Text('Vizxr — Kubernetes IDE', style: TextStyle(color: LensTheme.textPrimary, fontSize: 16)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Version 1.1.0 (GPL-3.0)\nNative Kubernetes IDE by AI2TH.',
+              style: TextStyle(color: LensTheme.textSecondary, fontSize: 12.5),
+            ),
+            const SizedBox(height: 12),
+            _aboutLink(dialogCtx, Icons.language_rounded, 'Website: ai2th.github.io', 'https://ai2th.github.io/'),
+            _aboutLink(dialogCtx, Icons.privacy_tip_outlined, 'Privacy Policy', 'https://ai2th.github.io/privacy.html'),
+            _aboutLink(dialogCtx, Icons.email_outlined, 'Support: ai2thc@gmail.com', 'mailto:ai2thc@gmail.com'),
+            _aboutLink(dialogCtx, Icons.group_outlined, 'Tester Group: groups.google.com/g/ai2th', 'https://groups.google.com/g/ai2th'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx),
+            child: const Text('Close', style: TextStyle(color: LensTheme.cyanAccent)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _aboutLink(BuildContext context, IconData icon, String label, String url) {
+    return InkWell(
+      onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            Icon(icon, size: 15, color: LensTheme.cyanAccent),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                label,
+                style: const TextStyle(fontSize: 12, color: LensTheme.blueAccent),
               ),
             ),
           ],

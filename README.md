@@ -54,7 +54,13 @@ Android app (Flutter)
 
 ## Download
 
-APK: [github.com/AI2TH/Vizxr/releases/latest](https://github.com/AI2TH/Vizxr/releases/latest) (Android 8.0+)
+> [!TIP]
+> ### Early Access on Google Play for AI2TH Group Members
+> Join the **[AI2TH Google Group](https://groups.google.com/g/ai2th)** to receive **Closed Testing / Early Access** on Google Play:
+> - Android Play Store: [play.google.com/store/apps/details?id=com.ai2th.vizxr](https://play.google.com/store/apps/details?id=com.ai2th.vizxr)
+> - Web opt-in link: [play.google.com/apps/testing/com.ai2th.vizxr](https://play.google.com/apps/testing/com.ai2th.vizxr)
+
+Direct release binaries (APK & AAB): [github.com/AI2TH/Vizxr/releases/latest](https://github.com/AI2TH/Vizxr/releases/latest) (Android 7.0+ / API 24+)
 
 ## License
 

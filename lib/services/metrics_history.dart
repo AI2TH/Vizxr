@@ -77,6 +77,7 @@ class MetricsSampler extends ChangeNotifier {
   int _users = 0;
   Timer? _timer;
   K8sClientService? _inFlight;
+  bool _disposed = false;
 
   /// Points the sampler at a cluster and namespace. A new cluster starts a
   /// new history.
@@ -114,6 +115,7 @@ class MetricsSampler extends ChangeNotifier {
 
   /// Adds a sample taken elsewhere (for example when a pod is opened).
   void recordPod(String namespace, String pod, UsageSample usage) {
+    if (_disposed) return;
     history.add(MetricsHistory.podCpu(namespace, pod), usage.cpuCores);
     history.add(MetricsHistory.podMem(namespace, pod), usage.memBytes);
     notifyListeners();
@@ -122,23 +124,23 @@ class MetricsSampler extends ChangeNotifier {
   /// Takes one sample now.
   Future<void> poll() async {
     final client = _client;
-    if (client == null || identical(client, _inFlight)) return;
+    if (_disposed || client == null || identical(client, _inFlight)) return;
     _inFlight = client;
     try {
       final metrics = await client.fetchClusterMetrics();
-      if (!identical(client, _client)) return;
+      if (_disposed || !identical(client, _client)) return;
       latest = metrics;
       error = null;
       history.recordCluster(metrics);
       if (metrics.metricsAvailable) {
         final pods = await client.fetchPodMetricsList(namespace: _namespace);
-        if (identical(client, _client) && pods != null) history.recordPods(pods);
+        if (!_disposed && identical(client, _client) && pods != null) history.recordPods(pods);
       }
     } catch (e) {
-      if (identical(client, _client)) error = e;
+      if (!_disposed && identical(client, _client)) error = e;
     } finally {
       if (identical(client, _inFlight)) _inFlight = null;
-      if (identical(client, _client)) {
+      if (!_disposed && identical(client, _client)) {
         loading = false;
         notifyListeners();
       }
@@ -147,6 +149,7 @@ class MetricsSampler extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _timer?.cancel();
     super.dispose();
   }

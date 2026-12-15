@@ -326,8 +326,10 @@ class _WorkloadCategoryViewState extends State<WorkloadCategoryView> with Cluste
                       onAction: (action) => _handleAction(res, action),
                       onScale: res.type == K8sResourceType.deployment
                           ? (delta) async {
-                              final parts = res.status.split('/');
-                              final current = int.tryParse(parts.first.trim()) ?? 1;
+                              final specReplicas = res.rawYaml['spec']?['replicas'];
+                              final current = specReplicas is int
+                                  ? specReplicas
+                                  : int.tryParse(res.status.split('/').last.replaceAll(RegExp(r'[^0-9]'), '')) ?? 1;
                               final newReplicas = (current + delta).clamp(0, 50);
                               try {
                                 await clusterState.client.scaleDeployment(res.name, res.namespace, newReplicas);
@@ -542,7 +544,16 @@ class _CreateWorkloadSheetState extends State<CreateWorkloadSheet> {
   final _imageController = TextEditingController(text: 'nginx:alpine');
   final _portController = TextEditingController(text: '80');
   String _selectedKind = 'Deployment';
-  int _replicas = 1;
+  final int _replicas = 1;
+  bool _isDeploying = false;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _imageController.dispose();
+    _portController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -629,26 +640,39 @@ class _CreateWorkloadSheetState extends State<CreateWorkloadSheet> {
               foregroundColor: Colors.black,
               minimumSize: const Size.fromHeight(48),
             ),
-            onPressed: () async {
-              final name = _nameController.text.trim();
-              final image = _imageController.text.trim();
-              final port = int.tryParse(_portController.text.trim());
-              final ns = clusterState.currentNamespace == 'all-namespaces' ? 'default' : clusterState.currentNamespace;
+            onPressed: _isDeploying
+                ? null
+                : () async {
+                    final name = _nameController.text.trim();
+                    final image = _imageController.text.trim();
+                    final port = int.tryParse(_portController.text.trim());
+                    final ns = clusterState.currentNamespace == 'all-namespaces' ? 'default' : clusterState.currentNamespace;
 
-              if (name.isEmpty || image.isEmpty) return;
+                    if (name.isEmpty || image.isEmpty) return;
 
-              if (_selectedKind == 'Deployment') {
-                await clusterState.client.createDeployment(name: name, namespace: ns, image: image, port: port, replicas: _replicas);
-              } else {
-                await clusterState.client.createPod(name: name, namespace: ns, image: image, port: port);
-              }
-
-              if (mounted) {
-                Navigator.pop(context);
-                clusterState.triggerReload();
-              }
-            },
-            child: const Text('Deploy to Cluster', style: TextStyle(fontWeight: FontWeight.bold)),
+                    setState(() => _isDeploying = true);
+                    try {
+                      if (_selectedKind == 'Deployment') {
+                        await clusterState.client.createDeployment(name: name, namespace: ns, image: image, port: port, replicas: _replicas);
+                      } else {
+                        await clusterState.client.createPod(name: name, namespace: ns, image: image, port: port);
+                      }
+                      if (mounted) {
+                        Navigator.pop(context);
+                        clusterState.triggerReload();
+                      }
+                    } catch (e) {
+                      if (mounted) {
+                        setState(() => _isDeploying = false);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Deploy failed: $e'), backgroundColor: LensTheme.statusRed),
+                        );
+                      }
+                    }
+                  },
+            child: _isDeploying
+                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
+                : const Text('Deploy to Cluster', style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),

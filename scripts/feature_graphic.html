@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Vizxr Feature Graphic</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1024px;
+    height: 500px;
+    background: radial-gradient(circle at 25% 30%, #111B2E 0%, #090D16 60%, #04060A 100%);
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: #F8FAFC;
+    overflow: hidden;
+    position: relative;
+  }
+  body::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0, 229, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 229, 255, 0.04) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+  .glow-left {
+    position: absolute;
+    left: -80px; top: -80px;
+    width: 420px; height: 420px;
+    background: radial-gradient(circle, rgba(0, 229, 255, 0.16), transparent 70%);
+  }
+  .glow-right {
+    position: absolute;
+    right: -60px; bottom: -100px;
+    width: 460px; height: 460px;
+    background: radial-gradient(circle, rgba(168, 85, 247, 0.16), transparent 70%);
+  }
+  .accent-top, .accent-bottom {
+    position: absolute;
+    left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #00F2FE, #326CE5, #A855F7);
+  }
+  .accent-top { top: 0; }
+  .accent-bottom { bottom: 0; }
+
+  .card {
+    position: absolute;
+    left: 56px; top: 64px;
+    width: 410px; height: 372px;
+    background: linear-gradient(145deg, #152035, #0A101E);
+    border-radius: 16px;
+    border: 1.5px solid rgba(0, 229, 255, 0.25);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    overflow: hidden;
+  }
+  .card-bar {
+    height: 40px;
+    background: #111827;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    justify-content: space-between;
+  }
+  .dots { display: flex; gap: 7px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot-r { background: #F43F5E; }
+  .dot-y { background: #F59E0B; }
+  .dot-g { background: #10B981; }
+  .ctx-pill {
+    font-size: 11px;
+    font-family: 'Consolas', monospace;
+    color: #00E5FF;
+    background: rgba(0, 229, 255, 0.12);
+    border: 1px solid rgba(0, 229, 255, 0.3);
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+  .card-body {
+    padding: 18px;
+    font-family: 'Consolas', 'Menlo', monospace;
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+  .metrics-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .metric-box {
+    flex: 1;
+    background: #0D1424;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .m-label { font-size: 10px; color: #94A3B8; letter-spacing: 0.8px; }
+  .m-val { font-size: 18px; font-weight: 700; color: #00E5FF; margin-top: 2px; }
+  .m-val.green { color: #10B981; }
+  .m-val.purple { color: #A855F7; }
+  .pod-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 7px 10px;
+    margin-bottom: 6px;
+    background: rgba(17, 24, 39, 0.8);
+    border-radius: 8px;
+    border-left: 3px solid #10B981;
+    color: #E2E8F0;
+    font-size: 12px;
+  }
+  .pod-row.warn { border-left-color: #00E5FF; }
+  .badge-ok { color: #34D399; font-weight: 600; }
+  .term-line { margin-top: 12px; color: #94A3B8; font-size: 12px; }
+  .c-cyan { color: #00E5FF; }
+  .c-green { color: #10B981; }
+
+  .right {
+    position: absolute;
+    left: 515px; top: 74px; right: 48px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .logo-img {
+    width: 104px;
+    height: 104px;
+    border-radius: 22px;
+    box-shadow: 0 10px 30px rgba(0, 229, 255, 0.25);
+  }
+  .app-name {
+    font-size: 56px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    background: linear-gradient(90deg, #FFFFFF, #38BDF8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1.05;
+  }
+  .byline {
+    font-size: 15px;
+    color: #94A3B8;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+  .headline {
+    margin-top: 28px;
+    font-size: 27px;
+    font-weight: 700;
+    line-height: 1.28;
+    color: #F8FAFC;
+  }
+  .sub {
+    margin-top: 10px;
+    font-size: 15.5px;
+    color: #94A3B8;
+    line-height: 1.45;
+  }
+  .pills {
+    margin-top: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .pill {
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 8px;
+    background: rgba(21, 31, 50, 0.9);
+    border: 1px solid rgba(0, 229, 255, 0.3);
+    color: #E2E8F0;
+  }
+  .pill.p2 { border-color: rgba(168, 85, 247, 0.45); }
+  .pill.p3 { border-color: rgba(16, 185, 129, 0.45); }
+</style>
+</head>
+<body>
+  <div class="glow-left"></div>
+  <div class="glow-right"></div>
+  <div class="accent-top"></div>
+  <div class="accent-bottom"></div>
+
+  <div class="card">
+    <div class="card-bar">
+      <div class="dots">
+        <div class="dot dot-r"></div>
+        <div class="dot dot-y"></div>
+        <div class="dot dot-g"></div>
+      </div>
+      <div class="ctx-pill">● prod-k8s-cluster</div>
+    </div>
+    <div class="card-body">
+      <div class="metrics-row">
+        <div class="metric-box">
+          <div class="m-label">NODES</div>
+          <div class="m-val green">4 / 4</div>
+        </div>
+        <div class="metric-box">
+          <div class="m-label">PODS</div>
+          <div class="m-val">42</div>
+        </div>
+        <div class="metric-box">
+          <div class="m-label">CPU</div>
+          <div class="m-val purple">38%</div>
+        </div>
+      </div>
+      <div class="pod-row">
+        <span>api-gateway-7d9c4f</span>
+        <span class="badge-ok">Running • 1/1</span>
+      </div>
+      <div class="pod-row">
+        <span>coredns-565d847f94</span>
+        <span class="badge-ok">Running • 1/1</span>
+      </div>
+      <div class="pod-row warn">
+        <span>ingress-nginx-ctrl</span>
+        <span class="badge-ok">Running • 1/1</span>
+      </div>
+      <div class="term-line">
+        <span class="c-green">kubectl</span> <span class="c-cyan">exec -it</span> api-gateway -- sh<br/>
+        <span class="c-green">/ #</span> pod logs &amp; port-forward active
+      </div>
+    </div>
+  </div>
+
+  <div class="right">
+    <div class="brand">
+      <img src="../assets/logo.png" class="logo-img" alt="Vizxr Logo" />
+      <div>
+        <div class="app-name">Vizxr</div>
+        <div class="byline">Kubernetes IDE • AI2TH</div>
+      </div>
+    </div>
+
+    <div class="headline">Full Kubernetes control<br/>in your pocket.</div>
+    <div class="sub">Real-time metrics, live pod logs, WebSocket exec shell, Helm charts, CRDs &amp; YAML apply.</div>
+
+    <div class="pills">
+      <div class="pill">Live Metrics</div>
+      <div class="pill p2">Pod Exec &amp; Logs</div>
+      <div class="pill p3">mTLS &amp; Kubeconfig</div>
+      <div class="pill">Helm &amp; CRDs</div>
+    </div>
+  </div>
+</body>
+</html>

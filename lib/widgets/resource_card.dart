@@ -39,12 +39,17 @@ class ResourceCard extends StatelessWidget {
     if (isWarning) statusColor = LensTheme.statusAmber;
     if (isError) statusColor = LensTheme.statusRed;
 
-    // Parse replicas for deployment (e.g. "3/3 Ready")
+    // Read desired replicas for deployment (fallback to status denominator).
     int? currentReplicas;
     if (resource.type == K8sResourceType.deployment) {
-      final parts = resource.status.split('/');
-      if (parts.isNotEmpty) {
-        currentReplicas = int.tryParse(parts[0].trim());
+      final specReplicas = resource.rawYaml['spec']?['replicas'];
+      if (specReplicas is int) {
+        currentReplicas = specReplicas;
+      } else {
+        final parts = resource.status.split('/');
+        if (parts.length >= 2) {
+          currentReplicas = int.tryParse(parts[1].replaceAll(RegExp(r'[^0-9]'), ''));
+        }
       }
     }
 

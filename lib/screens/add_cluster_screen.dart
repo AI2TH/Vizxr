@@ -96,7 +96,7 @@ class _AddClusterScreenState extends State<AddClusterScreen> with SingleTickerPr
         const SizedBox(height: 16),
         _buildPresetCard(
           title: 'Auto-Detect Linxr / K3s Node',
-          subtitle: 'Scan /sdcard/Linxr/k3s.yaml and shared storage',
+          subtitle: 'Check /sdcard/Linxr/k3s.yaml or Downloads (falls back to Linxr preset)',
           icon: Icons.auto_awesome_rounded,
           color: LensTheme.statusAmber,
           onTap: () async {
@@ -109,7 +109,9 @@ class _AddClusterScreenState extends State<AddClusterScreen> with SingleTickerPr
               await _saveAndFinish(detected);
             } else {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('No exported k3s.yaml found on storage. Using "Linxr on this phone".')),
+                const SnackBar(
+                  content: Text('Direct path scan blocked/empty; using "Linxr on this phone". Use Kubeconfig -> Browse File to pick k3s.yaml.'),
+                ),
               );
               await _saveAndFinish(KubeConfig.linxrOnThisPhone());
             }
@@ -212,7 +214,10 @@ class _AddClusterScreenState extends State<AddClusterScreen> with SingleTickerPr
                     if (!mounted) return;
                     setState(() => _isLoading = false);
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Failed to read file: ${e is FormatException ? e.message : e}'), backgroundColor: LensTheme.statusRed),
+                      SnackBar(
+                        content: Text('Failed to read path (${e is FormatException ? e.message : e}). Try Browse File or Paste below.'),
+                        backgroundColor: LensTheme.statusRed,
+                      ),
                     );
                   }
                 },
@@ -241,6 +246,41 @@ class _AddClusterScreenState extends State<AddClusterScreen> with SingleTickerPr
               ),
               Row(
                 children: [
+                  TextButton.icon(
+                    style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
+                    icon: const Icon(Icons.folder_open_rounded, size: 14),
+                    label: const Text('Browse File', style: TextStyle(fontSize: 11)),
+                    onPressed: () async {
+                      setState(() => _isLoading = true);
+                      try {
+                        final content = await KubeConfig.pickFileContent();
+                        if (!mounted) return;
+                        if (content == null) {
+                          setState(() => _isLoading = false);
+                          return;
+                        }
+                        if (content.trim().isEmpty) {
+                          setState(() => _isLoading = false);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Selected file is empty.'), backgroundColor: LensTheme.statusRed),
+                          );
+                          return;
+                        }
+                        setState(() => _yamlController.text = content);
+                        final config = KubeConfig.parseKubeconfig(content);
+                        await _saveAndFinish(config);
+                      } catch (e) {
+                        if (!mounted) return;
+                        setState(() => _isLoading = false);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Failed to import file: ${e is FormatException ? e.message : e}'),
+                            backgroundColor: LensTheme.statusRed,
+                          ),
+                        );
+                      }
+                    },
+                  ),
                   TextButton.icon(
                     style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
                     icon: const Icon(Icons.content_paste_rounded, size: 14),

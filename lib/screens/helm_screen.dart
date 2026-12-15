@@ -957,13 +957,14 @@ class _HelmScreenState extends State<HelmScreen>
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: LensTheme.statusAmber, foregroundColor: Colors.black),
             onPressed: () async {
+              final messenger = ScaffoldMessenger.of(context);
               Navigator.pop(dialogCtx);
               final res = await clusterState.client.rollbackHelmRelease(
                 name: rel.name,
                 namespace: rel.namespace,
                 targetRevision: targetRev,
               );
-              ScaffoldMessenger.of(context).showSnackBar(
+              messenger.showSnackBar(
                 SnackBar(content: Text(res.message)),
               );
               reload();
@@ -1000,13 +1001,14 @@ class _HelmScreenState extends State<HelmScreen>
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: LensTheme.statusRed, foregroundColor: Colors.white),
             onPressed: () async {
+              final messenger = ScaffoldMessenger.of(context);
               Navigator.pop(dialogCtx);
               final res = await clusterState.client.uninstallHelmRelease(
                 name: rel.name,
                 namespace: rel.namespace,
                 source: rel.source,
               );
-              ScaffoldMessenger.of(context).showSnackBar(
+              messenger.showSnackBar(
                 SnackBar(content: Text(res.message)),
               );
               reload();
@@ -1295,6 +1297,7 @@ class _HelmInstallSheetState extends State<_HelmInstallSheet> {
       valuesYaml: _valuesController.text,
     );
 
+    if (!mounted) return;
     setState(() => _isInstalling = false);
 
     if (mounted) {
